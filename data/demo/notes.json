@@ -1,0 +1,18 @@
+[
+  {"decision_date": "2026-05-11", "ticker": "NVDA", "market": "US", "side": "buy",
+   "text": "Everyone in my feed is posting their NVDA gains and it is up 12% this week alone. Earnings are next week and I need to get in before that or I will miss the whole move."},
+  {"decision_date": "2026-05-04", "ticker": "MSFT", "market": "US", "side": "buy",
+   "text": "Cloud revenue has grown every quarter for the last two years and the latest report confirmed it. I plan to hold for at least three years. If cloud growth drops below 10% for two quarters in a row, my thesis is broken and I will sell."},
+  {"decision_date": "2026-03-18", "ticker": "TSLA", "market": "US", "side": "hold",
+   "text": "I'm down 22% on this position. I'm not selling at a loss, I'll wait until it gets back to my buy price and then get out."},
+  {"decision_date": "2026-02-09", "ticker": "AMD", "market": "US", "side": "buy",
+   "text": "It traded at $210 a year ago and now it's at $140. That's a 33% discount, it's obviously cheap at this level."},
+  {"decision_date": "2026-01-20", "ticker": "META", "market": "US", "side": "buy",
+   "text": "This is a guaranteed winner, there is no way it goes down from here. Putting half my portfolio into it."},
+  {"decision_date": "2025-12-03", "ticker": "THYAO", "market": "BIST", "side": "buy",
+   "text": "Passenger numbers keep rising and the company is expanding its fleet. I compared its valuation with other airlines and it looks reasonable. Holding for at least a year."},
+  {"decision_date": "2025-10-14", "ticker": "AVGO", "market": "US", "side": "sell",
+   "text": "Up 15% in two weeks, taking the profit before it disappears."},
+  {"decision_date": "2025-09-02", "ticker": "CRM", "market": "US", "side": "hold",
+   "text": "Still down on this one but it will come back eventually, it always does. Not looking at it until it's green again."}
+]

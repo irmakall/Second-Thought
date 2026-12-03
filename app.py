@@ -1,17 +1,20 @@
 """Investment Bias Detector: decision journal UI (REQ-020, REQ-021, REQ-025).
 
-Run:  streamlit run app.py
+Run:  streamlit run app.py              (your journal, data/private/journal.db)
+      streamlit run app.py -- --demo      (fictional demo, or set DEMO_MODE=1)
 Needs GEMINI_API_KEY and GEMINI_MODEL in the environment (same as the eval).
 """
 
 import io
+import os
+import sys
 from datetime import date
 
 import pandas as pd
 
 import streamlit as st
 
-from src.journal import db
+from src.journal import db, demo
 from src.journal.display import CHECK_NAMES, LABEL_NAMES, highlight_evidence, with_n
 from src.journal.importer import import_trades_from
 from src.journal.metrics import behavior_metrics, realized_sells
@@ -24,7 +27,15 @@ st.set_page_config(page_title="Investment Bias Detector", page_icon="🧭")
 
 # A new connection per script run: Streamlit reruns the script on every click, possibly
 # in another thread, and a sqlite3 connection must stay in the thread that opened it.
-conn = db.connect(db.DB_PATH)
+DEMO = "--demo" in sys.argv or os.environ.get("DEMO_MODE") == "1"
+if DEMO:
+    # Each browser session gets its own seeded copy, so visitors can add notes without
+    # affecting each other. data/private/ is never opened (REQ-026).
+    if "demo_db" not in st.session_state:
+        st.session_state["demo_db"] = demo.create_db()
+    conn = db.connect(st.session_state["demo_db"])
+else:
+    conn = db.connect(db.DB_PATH)
 
 
 def run_analysis(note_id: int, text: str) -> None:
@@ -62,6 +73,9 @@ def show_analysis(note: dict, where: str) -> None:
 
 
 st.title("Investment Bias Detector")
+if DEMO:
+    st.info("**Demo mode.** Fictional portfolio and sample notes. The analyses shown were produced by the real "
+            "model. Writing a new note needs a Gemini API key; without one the note is saved but not analyzed.")
 tab_new, tab_journal, tab_metrics = st.tabs(["New decision", "Journal", "Behavior"])
 
 with tab_new:
