@@ -85,9 +85,9 @@ with tab_new:
         market = c2.radio("Market", ["US", "BIST"], horizontal=True)
         side = c3.radio("Side", ["buy", "sell", "hold"], horizontal=True)
         decision_date = st.date_input("Decision date", value=date.today(), max_value=date.today())
-        text = st.text_area("Why are you making this decision?", height=160,
-                            help="Write in English. No names, account details or portfolio values: "
-                                 "the text is sent to Gemini's free tier.")
+        text = st.text_area("Why are you making this decision?", height=160)
+        st.caption("Write in English. Your note is sent to Gemini's free tier, where Google may use it to improve "
+                   "its products. Don't include names, account details or portfolio values.")
         submitted = st.form_submit_button("Save & analyze", type="primary")
 
     if submitted:
