@@ -1,98 +1,183 @@
-# Investment Bias Detector
+# Second Thought
 
-An AI-powered investment decision journal that flags cognitive biases in the reasoning behind trades, measured against a hand-labeled dataset.
+**Think twice before you trade.**
 
-> **Status:** Planning. Requirements are in [REQUIREMENTS.md](REQUIREMENTS.md). No results yet.
+Second Thought is an AI decision journal for beginner and intermediate investors. Before you buy or sell, you write down why. It spots the bias in your reasoning, brings you the information a careful investor would check, and lets you decide with your eyes open.
+
+It never tells you what to buy or sell.
+
+*Formerly Investment Bias Detector.*
+
+> 🚧 **Work in progress.** The bias analyzer, its evaluation and the decision journal work today. The checklist cards, the agents and the sector explorer are being built. See the [roadmap](#roadmap).
+
+## Why
+
+Most investing mistakes aren't caused by a lack of information. They come from skipped steps: buying because everyone else is, holding a loser to avoid "making the loss real," calling a stock cheap because it used to cost more. Second Thought doesn't predict prices. It slows you down at the moment it matters and shows you what you skipped.
+
+## A quick look
+
+You write:
+
+> *"Everyone is posting their NVDA gains and it's up 12% this week. I need to get in before earnings or I'll miss the move."*
+
+Second Thought answers:
+
+> **Bias: FOMO** · *"I need to get in before earnings or I'll miss the move"*
 >
-> **Not financial advice.** This project analyzes decisions. It never recommends buying, selling or holding anything.
+> ▸ **Valuation** · P/E 52, similar companies 31 ⚠
+> ▸ **Research** · revenue up 6 quarters in a row · earnings in 6 days ⚠
+> ▸ **Time horizon** · not mentioned in your note ⚠
+> ▸ … 4 more cards
+>
+> ⏱ 40 seconds on this decision · your usual: 4 minutes
+
+*Numbers are illustrative.*
 
 ## What it does
 
-Before each buy or sell, I write a short note explaining why. The detector:
+- **Explore a sector.** Not sure what to look at? Pick an industry and compare companies side by side on key figures from their reports, with a link to each full report.
+- **Spot the bias.** Your note is checked for FOMO, overconfidence, anchoring and loss aversion. Every flag quotes the exact words that triggered it.
+- **Check all 7 steps.** Thesis, research, valuation, invalidation, time horizon, position size and opportunity cost. Each card shows the data first, adapted to the company (a bank is judged differently from a chip maker), with a short "how to read it" line.
+- **Trust the news.** Headlines are labeled *confirmed*, *single source*, *rumor* or *old news*, so you know what you're reacting to.
+- **See your patterns.** Over time, Second Thought shows which biases repeat in your decisions and how much time you spend researching before you act.
 
-- **Flags biases** in the note (FOMO, herd behavior, overconfidence, anchoring, loss aversion, confirmation bias) and quotes the sentence that triggered each flag.
-- **Asks reflective questions**, for example: *"What will you do if this drops 20%?"*
-- **Computes behavioral metrics** from trade history: holding periods, trade frequency and a disposition-effect proxy (selling winners too early, holding losers too long).
+## How it works
 
-## Why evaluation is the core
+```mermaid
+flowchart TD
+    S1([I want to explore a sector]) --> T["Sector table<br/><i>key report figures, sortable, report links</i>"]
+    T --> PICK([Pick a stock])
+    S2([I have a stock in mind]) --> NOTE
+    PICK --> NOTE["Write a decision note<br/><i>why buy or sell?</i>"]
 
-Bias detection is subjective. A model that "sounds right" isn't enough, so the project is built around measurement:
+    NOTE --> A["Bias analyzer<br/><i>bias, evidence, checks the note covers</i>"]
+    A --> CB["Card-builder agent<br/><i>picks the right data for this company,<br/>asks subagents for peers, news<br/>and news checking</i>"]
+    CB <--> V["Validator<br/><i>checks every card, sends errors back</i>"]
+    CB --> CARDS["7 checklist cards<br/><i>closed at first, one-line summary each</i>"]
 
-- **Labeled test set:** 510 real retail-investor posts from r/WallStreetBets, labeled under a written annotation guideline. Labels were suggested by an LLM (Claude), reviewed by the author and corrected where needed. Corrections were not logged separately, so the share of changed suggestions is not reported.
-- **Rare biases oversampled:** keyword strata make sure each evaluated bias has enough examples. The set therefore does not follow WSB's natural class distribution.
-- **Different models for labeling and testing:** the model that suggested labels is never one of the models being evaluated.
-- **Baseline comparison:** the LLM is compared to a TF-IDF + logistic regression baseline on accuracy (macro-F1), cost and latency.
-- **No leakage:** the test split is fixed, frozen after the first eval run and checked by hash before every run; the baseline learns its vocabulary from train only.
-- **Reproducible:** the full evaluation runs with one command.
+    CARDS --> READ([User opens cards, reads reports])
+    READ --> DEC{"Proceed, change<br/>or cancel"}
+    DEC --> J[("Journal<br/><i>note, decision, research time</i>")]
+    J --> P["Profile<br/><i>biases, research time, behavior over time</i>"]
 
-## Results
+    classDef ai fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef code fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+    classDef user fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    class A,CB ai
+    class T,V,CARDS,J,P code
+    class S1,S2,PICK,NOTE,READ,DEC user
+```
 
-Test set: 82 posts · run 2026-11-21T21:25:06 · commit 20a88e7-dirty
+Green is what you do, purple is AI, gray is code.
 
-| Model | Macro-F1 | Macro-F1 (general / keyword) | Latency p50 / p95 | Tokens in / out per item |
-| :--- | ---: | :--- | :--- | :--- |
-| TF-IDF + LR baseline | 0.433 | 0.421 / 0.452 | 0.03 ms | – |
-| gemini-3.5-flash-lite (zero-shot) | 0.644 | 0.605 / 0.652 | 1.703 s / 7.169 s | 1097.7 / 211.5 |
+### Under the hood
 
-LLM: 0 failed answers, ungrounded evidence 0.0, 2 of 246 questions flagged as advice, priority-check rule met in 0.9821 of 56 applicable notes.
+One main agent builds the cards. It hands focused jobs to three subagents: one finds comparable companies, one finds news, and one checks whether that news is recent and backed by other sources or official SEC filings. A validator checks every card before you see it.
 
-Full metrics per run: `data/results/`. Reproduce with `python -m src.eval.run` (see below).
+```mermaid
+flowchart TD
+    U([User]) --> UI["Streamlit app"]
+    UI --> PL["Pipeline<br/><i>runs the steps in order</i>"]
+    PL <--> SB[("Supabase<br/><i>login, notes, decisions, card views</i>")]
 
-## Reproducing the dataset
+    PL --> AN["Bias analyzer<br/><i>one Gemini call</i>"]
+    PL --> CB
 
-The raw WSB files go in `data/raw/` (git-ignored, see [data/SOURCES.md](data/SOURCES.md)). Then, from the repo root:
+    subgraph LC["LangChain agents"]
+        CB["Card-builder<br/><i>main agent</i>"]
+        PA["Peer agent<br/><i>subagent</i>"]
+        NA["News agent<br/><i>subagent: finds news</i>"]
+        F["News filters<br/><i>code: date, duplicates, source list</i>"]
+        NC["News checker<br/><i>subagent: verifies news</i>"]
+        CB --> PA
+        CB --> NA
+        NA --> F
+        F --> NC
+    end
+
+    CB --> TOOLS["Data tools<br/><i>yfinance ratios and prices, SEC report figures</i>"]
+    CB <--> V["Validator<br/><i>runs on every submitted card</i>"]
+    PA --> IND["Industry lists<br/><i>yfinance</i>"]
+    NA --> NEWS[News search]
+    NC --> NEWS
+    NC --> SECF["SEC filings<br/><i>8-K official events</i>"]
+
+    classDef ai fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef code fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+    class AN,CB,PA,NA,NC ai
+    class UI,PL,SB,TOOLS,IND,NEWS,V,F,SECF code
+    style LC fill:none,stroke:#534AB7,stroke-dasharray:5 5
+```
+
+These diagrams show the target design. The [roadmap](#roadmap) shows what's built.
+
+## Ground rules
+
+- **Numbers come from code, never from the AI.** The agents only point to data. Code fills in every number and checks it against its source.
+- **Ask, don't advise.** No buy, sell or hold. No "this stock is overvalued."
+- **Every flag has proof.** A bias is only flagged with a quote from your own note.
+- **Measured, not guessed.** Every AI part is tested against labeled data and compared with a simpler baseline.
+
+## Does the bias detection work?
+
+Tested on 82 real retail-investor posts from r/WallStreetBets. Labels were suggested by a different AI model, then reviewed and corrected by hand under a written [annotation guideline](docs/annotation_guideline.md):
+
+| Model | Macro-F1 | Latency (median) |
+| :--- | ---: | ---: |
+| TF-IDF + logistic regression (baseline) | 0.433 | 0.03 ms |
+| Gemini 3.5 Flash Lite | **0.644** | 1.7 s |
+
+The model made no invented quotes, and 2 of 246 generated questions were flagged as advice. Full results are in `data/results/`. Re-run everything with `python -m src.eval.run`.
+
+## Try it
 
 ```bash
 pip install -r requirements.txt
+cp .env.example .env              # add your Gemini API key
+streamlit run app.py
+```
+
+No API key? Try the demo with a fictional portfolio:
+
+```bash
+streamlit run app.py -- --demo
+```
+
+<details>
+<summary>Rebuilding the labeled dataset</summary>
+
+The raw WSB files go in `data/raw/` (git-ignored, see [data/SOURCES.md](data/SOURCES.md)). Then:
+
+```bash
 python -m src.data.sample pilot      # 50-post pilot
-python -m src.data.sample main       # 320-post main sample (general + keyword strata)
+python -m src.data.sample main       # 320-post main sample
 python -m src.data.sample topup      # 140-post top-up for rare biases
 python -m src.data.labels validate   # check labels against the guideline
 python -m src.data.labels export     # write data/labels/ (IDs + labels, no text)
 pytest
 ```
 
-The code follows the three steps of the pipeline: `src/data/load.py` (load and filter), `src/data/sample.py` (sampling) and `src/data/labels.py` (labeling rules, checks, export).
-
 The same seed always produces the same samples.
 
-## Running the journal
-
-```bash
-pip install -r requirements.txt
-export GEMINI_API_KEY=...   GEMINI_MODEL=...   # same as the eval
-streamlit run app.py
-```
-
-Notes and analyses are stored in `data/private/journal.db`, which is git-ignored and never leaves your machine. Only the note text is sent to Gemini.
-
-## Design principles
-
-- **Numbers from code, words from the LLM.** Every metric is computed in Python. The LLM only explains numbers it is given, and code checks that it didn't invent any.
-- **Evidence-grounded flags.** Each flagged bias cites a span from the note. Code verifies that the span exists.
-- **Visible LLM calls.** No agent framework: classification is one structured call, so every prompt is inspectable during eval. A hand-written agent loop comes later, with retrieval over past decisions.
-- **Privacy.** The public demo uses a fictional portfolio. Real trades never leave the private environment.
-- **Narrow and deep.** Few features, each finished and measured.
-
-## Tech stack
-
-Python · Pydantic · scikit-learn · pandas · Gemini API · SQLite · Streamlit
-
-Post-MVP: Supabase + pgvector (semantic search over past decisions), LangGraph (comparison with the hand-written loop).
+</details>
 
 ## Roadmap
 
-| Milestone | Scope | Status |
-| :--- | :--- | :--- |
-| M1 | Bias definitions, annotation guideline, pilot, model-assisted labeled dataset | 🔄 In progress |
-| M2 | LLM bias analyzer, baseline, one-command eval, error analysis | ⏳ Planned |
-| M3 | Decision journal, CSV trade import, behavioral metrics, Streamlit UI | ⏳ Planned |
-| M4 | Semantic search over past decisions (RAG), Recall@5 | Post-MVP |
-| M5 | Outcome tracking | Post-MVP |
-| M6 | LangGraph re-implementation and comparison | Post-MVP |
+| | |
+| :--- | :--- |
+| ✅ | Labeled dataset, bias analyzer and evaluation |
+| ✅ | Decision journal and behavior metrics |
+| 🔜 | Checklist cards with company data from SEC filings and yfinance |
+| 🔜 | Multi-agent card builder: peers, news, news checking |
+| 🔜 | Sector explorer |
+| 🔜 | Supabase with login, research-time tracking and your profile |
+| 🔜 | Single agent vs. multi-agent: which works better, measured |
+| Later | Tracking how decisions turned out · Turkish stocks (BIST) |
+
+## Tech stack
+
+Python · Gemini · LangChain · Streamlit · Supabase · pandas · scikit-learn · Pydantic · yfinance · SEC EDGAR
 
 ## License
 
-- **Code:** MIT
-- **Labels and annotation guideline:** CC-BY-4.0
-- **Source posts:** not redistributed. They belong to their authors and come from existing public datasets. See [data/SOURCES.md](data/SOURCES.md) for sources, licenses and platform terms.
+Code is MIT. Labels and the annotation guideline are CC-BY-4.0. Source posts are not redistributed; see [data/SOURCES.md](data/SOURCES.md).
