@@ -1,6 +1,8 @@
 import json
 import sys
 
+import pandas as pd
+
 from src.eval import run
 
 GOOD = {"result": {"rationale": "r", "label": "no_bias", "evidence": None,
@@ -52,7 +54,27 @@ def test_cache_is_used_and_errors_are_not_cached(tmp_path, monkeypatch):
     assert len(list(tmp_path.iterdir())) == 1                               # the error was not cached
 
 
+# Made-up notes, one per label. The real posts live in data/raw/, which is git-ignored,
+# so they are never on GitHub and CI can't read them.
+FAKE_NOTES = {
+    "fomo": "everyone is buying this stock and I will miss the move",
+    "overconfidence": "I know this company better than the market does",
+    "anchoring": "it was much higher last year so it must go back up",
+    "loss_aversion": "not selling until I am back to even on this position",
+    "no_bias": "revenue keeps growing and I compared it with similar companies",
+}
+
+
+def fake_split() -> pd.DataFrame:
+    """Stands in for load_split(): 4 train and 2 test notes per label, test notes in both stratum groups."""
+    rows = [{"id": f"{label}_{i}", "text": text, "label": label,
+             "stratum": "general" if i % 2 == 0 else "keyword", "split": "train" if i < 4 else "test"}
+            for label, text in FAKE_NOTES.items() for i in range(6)]
+    return pd.DataFrame(rows)
+
+
 def test_full_run_with_fake_gemini(tmp_path, monkeypatch):
+    monkeypatch.setattr(run, "load_split", fake_split)
     for name in ["CACHE_DIR", "ERRORS_DIR", "RESULTS_DIR"]:
         monkeypatch.setattr(run, name, tmp_path / name)
     monkeypatch.setattr(run, "analyze", lambda text, client, model: GOOD)
