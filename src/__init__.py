@@ -1,1 +1,1 @@
-"""Investment Bias Detector source package."""
+"""Second Thought source package."""

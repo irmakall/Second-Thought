@@ -230,3 +230,5 @@ data/private/
 
 # Raw source texts — never committed (REQUIREMENTS.md §10)
 data/raw/
+
+CLAUDE.md

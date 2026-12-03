@@ -24,10 +24,13 @@ Second Thought answers:
 
 > **Bias: FOMO** · *"I need to get in before earnings or I'll miss the move"*
 >
-> ▸ **Valuation** · P/E 52, similar companies 31 ⚠
-> ▸ **Research** · revenue up 6 quarters in a row · earnings in 6 days ⚠
-> ▸ **Time horizon** · not mentioned in your note ⚠
-> ▸ … 4 more cards
+> ▸ Thesis\
+> ▸ **Research** · revenue up 6 quarters in a row · earnings in 6 days ⚠\
+> ▸ **Valuation** · P/E 52, similar companies 31 ⚠\
+> ▸ Invalidation\
+> ▸ **Time horizon** · not mentioned in your note ⚠\
+> ▸ Position size\
+> ▸ Opportunity cost
 >
 > ⏱ 40 seconds on this decision · your usual: 4 minutes
 

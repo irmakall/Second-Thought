@@ -37,7 +37,7 @@ Second Thought helps beginner and intermediate investors make more conscious dec
 | ⬜ | **R7. Accounts and cloud storage** | Supabase with login. Each user's notes, decisions and research times are private (row-level security). Replaces the local SQLite file. |
 | ⬜ | **R8. Nothing to import** | Decisions logged in the app become the trade history, with prices fetched automatically. CSV import stays optional. |
 | ⬜ | **R9. Sector explorer** | Pick an industry and compare companies in a sortable table with key report figures and a link to each full report. Neutral: no "best" labels, loss-making companies shown separately. |
-| ⬜ | **R10. 7 checklist cards** | Thesis, research, valuation, invalidation, time horizon, position size, opportunity cost. Always all 7. Data first, then a hand-written "how to read it" line. Closed by default with a one-line summary; cards related to the bias are marked ⚠. |
+| ⬜ | **R10. 7 checklist cards** | Thesis, research, valuation, invalidation, time horizon, position size, opportunity cost. Always all 7. Data first, then a hand-written "how to read it" line. Closed by default with a one-line summary. Always in the same order; cards related to the bias are marked ⚠, never moved or hidden. |
 | ⬜ | **R11. Card-builder agent** | Main LangChain agent. Picks the data that fits the company (a bank is judged differently from a chip maker) and points to numbers instead of writing them. |
 | ⬜ | **R12. Subagents** | **Peer agent:** finds 3–4 comparable companies. **News agent:** finds recent headlines. **News checker:** labels each headline *confirmed*, *single source*, *rumor* or *old news*, using other sources and SEC 8-K filings. |
 | ⬜ | **R13. Validator** | Code that checks every card: numbers match their source, fields are complete, the metric fits the company type, no advice. Errors go back to the agent; after 2 failed tries the card says "data not available." |
@@ -58,12 +58,6 @@ Second Thought helps beginner and intermediate investors make more conscious dec
 - Buy, sell or hold advice, and "best stock" lists
 - Free chat with the AI
 - Price predictions
-
-## Open decisions
-
-| Decision | Options |
-| :--- | :--- |
-| Card order | Fixed order with ⚠ marks (proposed) or bias-related cards first |
 
 ## Data and privacy
 

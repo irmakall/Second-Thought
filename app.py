@@ -1,4 +1,4 @@
-"""Investment Bias Detector: decision journal UI (REQ-020, REQ-021, REQ-025).
+"""Second Thought: decision journal UI (REQ-020, REQ-021, REQ-025).
 
 Run:  streamlit run app.py              (your journal, data/private/journal.db)
       streamlit run app.py -- --demo      (fictional demo, or set DEMO_MODE=1)
@@ -23,7 +23,7 @@ from src.llm.prompt import prompt_hash
 
 DISCLAIMER = "This analysis looks at your reasoning only. It is not financial advice."
 
-st.set_page_config(page_title="Investment Bias Detector", page_icon="🧭")
+st.set_page_config(page_title="Second Thought", page_icon="🧭")
 
 # A new connection per script run: Streamlit reruns the script on every click, possibly
 # in another thread, and a sqlite3 connection must stay in the thread that opened it.
@@ -72,7 +72,7 @@ def show_analysis(note: dict, where: str) -> None:
         st.rerun()
 
 
-st.title("Investment Bias Detector")
+st.title("Second Thought")
 if DEMO:
     st.info("**Demo mode.** Fictional portfolio and sample notes. The analyses shown were produced by the real "
             "model. Writing a new note needs a Gemini API key; without one the note is saved but not analyzed.")
