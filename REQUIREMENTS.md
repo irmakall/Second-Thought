@@ -1,6 +1,6 @@
 # Second Thought — Requirements
 
-**Version 0.5** · 2026-12-03 · Rewritten for the new design: checklist cards, multi-agent card builder, sector explorer, Supabase. Version 0.4 and earlier are in the git history.
+**Version 0.6** · 2026-12-06 · Added R17 (stock picker and company data). Version 0.5 rewrote the file for the new design: checklist cards, multi-agent card builder, sector explorer, Supabase. Earlier versions are in the git history.
 
 ## Purpose
 
@@ -44,6 +44,7 @@ Second Thought helps beginner and intermediate investors make more conscious dec
 | ⬜ | **R14. Research time and decision** | Track time per decision and per card, cards opened and reports opened. Show the time spent before the user chooses proceed, change or cancel. |
 | ⬜ | **R15. Profile** | Over time: which biases repeat, research time by bias, most skipped cards, decisions changed after reflecting. |
 | ⬜ | **R16. Agent evaluation** | A 30-ticker test set across company types and a 40-item news set, both labeled by hand. Compare single agent vs. multi-agent on correctness, cost and time. Every prompt and tool call is traced. |
+| ⬜ | **R17. Stock picker and company data** | Search US companies by ticker or name and pick one from the list, so no free-text ticker. Code gets report figures and filing links from SEC and prices and sector from yfinance, calculates P/E, P/S and P/B itself from the latest yearly report, and saves copies locally. Tests use saved responses and never go online. |
 
 ## Later
 
