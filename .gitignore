@@ -228,6 +228,9 @@ __marimo__/
 # Private data — real trades and notes (NFR-005)
 data/private/
 
+# Saved copies of public market data (SEC, prices): rebuilt automatically
+data/cache/
+
 # Raw source texts — never committed (REQUIREMENTS.md §10)
 data/raw/
 
