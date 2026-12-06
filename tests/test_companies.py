@@ -41,6 +41,38 @@ def test_find_ignores_case_and_spaces():
     assert companies.find("APPL", rows) is None   # a common typo: no such ticker
 
 
+def tickers(results):
+    return [c["ticker"] for c in results]
+
+
+def test_search_by_ticker_or_name():
+    rows = companies.parse(RAW)
+    assert tickers(companies.search("aapl", rows)) == ["AAPL"]      # exact ticker
+    assert tickers(companies.search(" Apple ", rows)) == ["AAPL"]   # name; case and spaces don't matter
+    assert tickers(companies.search("goog", rows)) == ["GOOGL"]     # start of a ticker
+    assert tickers(companies.search("chase", rows)) == ["JPM"]      # a word inside the name
+
+
+def test_search_finds_nothing():
+    rows = companies.parse(RAW)
+    assert companies.search("pple", rows) == []     # middle of a word doesn't count
+    assert companies.search("xyzxyz", rows) == []
+    assert companies.search("   ", rows) == []      # empty box: no list yet
+
+
+def test_search_exact_ticker_comes_first():
+    # Made-up rows: the fund comes first in the list, but typing "meta" means META.
+    rows = [{"ticker": "METV", "name": "Roundhill Ball Metaverse ETF", "cik": 1},
+            {"ticker": "META", "name": "Meta Platforms, Inc.", "cik": 2}]
+    assert tickers(companies.search("meta", rows)) == ["META", "METV"]
+
+
+def test_search_limit():
+    rows = companies.parse(RAW)
+    assert tickers(companies.search("a", rows)) == ["AAPL", "GOOGL"]   # Apple; Alphabet by name
+    assert len(companies.search("a", rows, limit=1)) == 1
+
+
 def test_label():
     assert companies.label({"ticker": "AAPL", "name": "Apple Inc.", "cik": 320193}) == "AAPL · Apple Inc."
 

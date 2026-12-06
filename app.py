@@ -20,6 +20,7 @@ from src.journal.importer import import_trades_from
 from src.journal.metrics import behavior_metrics, realized_sells
 from src.llm.gemini import analyze
 from src.llm.prompt import prompt_hash
+from src.market import companies
 
 DISCLAIMER = "This analysis looks at your reasoning only. It is not financial advice."
 
@@ -36,6 +37,13 @@ if DEMO:
     conn = db.connect(st.session_state["demo_db"])
 else:
     conn = db.connect(db.DB_PATH)
+
+
+@st.cache_data(ttl=3600, show_spinner="Loading the list of US companies...")
+def company_list() -> list[dict]:
+    """About 10,000 US companies from SEC. Kept in memory for an hour so clicks stay fast;
+    companies.load() itself re-downloads at most once a day."""
+    return companies.load()
 
 
 def run_analysis(note_id: int, text: str) -> None:
@@ -79,11 +87,21 @@ if DEMO:
 tab_new, tab_journal, tab_metrics = st.tabs(["New decision", "Journal", "Behavior"])
 
 with tab_new:
+    try:
+        all_companies = company_list()
+    except RuntimeError as e:                  # no internet and no saved copy, or no SEC_USER_AGENT
+        all_companies = []
+        st.error(str(e))
+    # The search box sits outside the form: inside a form, Enter would submit the form.
+    query = st.text_input("Company", placeholder="Type a ticker or a name, e.g. NVDA or nvidia")
+    matches = companies.search(query, all_companies)
+    if query.strip() and all_companies and not matches:
+        st.warning(f"No US company matches \"{query.strip()}\". Check the spelling.")
+    company = st.selectbox("Pick one", matches, index=0 if matches else None,
+                           format_func=companies.label, placeholder="Matches appear here")
+
     with st.form("new_note", clear_on_submit=True):
-        c1, c2, c3 = st.columns(3)
-        ticker = c1.text_input("Ticker", placeholder="NVDA")
-        market = c2.radio("Market", ["US", "BIST"], horizontal=True)
-        side = c3.radio("Side", ["buy", "sell", "hold"], horizontal=True)
+        side = st.radio("Side", ["buy", "sell", "hold"], horizontal=True)
         decision_date = st.date_input("Decision date", value=date.today(), max_value=date.today())
         text = st.text_area("Why are you making this decision?", height=160)
         st.caption("Write in English. Your note is sent to Gemini's free tier, where Google may use it to improve "
@@ -91,10 +109,10 @@ with tab_new:
         submitted = st.form_submit_button("Save & analyze", type="primary")
 
     if submitted:
-        if not ticker.strip() or not text.strip():
-            st.warning("Ticker and note are required.")
+        if company is None or not text.strip():
+            st.warning("Pick a company and write a note.")
         else:
-            note_id = db.add_note(conn, decision_date.isoformat(), ticker, market, side, text)
+            note_id = db.add_note(conn, decision_date.isoformat(), company["ticker"], "US", side, text)
             run_analysis(note_id, text)
             st.session_state["last_note_id"] = note_id
 

@@ -4,7 +4,7 @@ One row per ticker: ticker, company name and SEC's number for the company (CIK),
     {"ticker": "AAPL", "name": "Apple Inc.", "cik": 320193}
 
 Used for:
-- the stock picker: the user types "apple" or "aapl" and picks from the matches,
+- the stock picker: the user types "apple" or "aapl" and picks from the matches (search),
 - checking that a ticker exists ("APPL" is a typo: not found),
 - finding a company's reports later: SEC files them under the CIK, not the ticker.
 
@@ -60,6 +60,34 @@ def find(ticker: str, companies: list[dict]) -> dict | None:
     """The company with this ticker, or None. Case and spaces don't matter: ' aapl ' finds AAPL."""
     wanted = ticker.strip().upper()
     return next((c for c in companies if c["ticker"] == wanted), None)
+
+
+def search(query: str, companies: list[dict], limit: int = 10) -> list[dict]:
+    """Companies that match what the user typed, best matches first.
+
+    Matches are sorted into 4 groups, in this order:
+      1. the ticker is exactly what was typed      "aapl"  -> AAPL
+      2. the ticker starts with it                 "goog"  -> GOOGL
+      3. the company name starts with it           "apple" -> Apple Inc.
+      4. a word in the name starts with it         "chase" -> JPMORGAN CHASE & CO
+    Inside a group, SEC's order is kept, so bigger companies come first.
+    Text in the middle of a word doesn't count: "pple" finds nothing.
+    """
+    q = query.strip().lower()
+    if not q:
+        return []
+    groups = ([], [], [], [])
+    for c in companies:
+        ticker, name = c["ticker"].lower(), c["name"].lower()
+        if ticker == q:
+            groups[0].append(c)
+        elif ticker.startswith(q):
+            groups[1].append(c)
+        elif name.startswith(q):
+            groups[2].append(c)
+        elif any(word.startswith(q) for word in name.split()):
+            groups[3].append(c)
+    return [c for group in groups for c in group][:limit]
 
 
 def label(company: dict) -> str:
