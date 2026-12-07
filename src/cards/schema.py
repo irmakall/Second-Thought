@@ -46,4 +46,5 @@ class Card(BaseModel):
     items: list[Item]
     summary: str                # the line shown while the card is closed: "Valuation · P/E 31.2 · P/S 8.6 ⚠"
     warning: bool               # True if the note's bias is linked to this card (src/llm/prompt.py)
-    available: bool             # False: the agent failed twice, the card says "data not available"
+    available: bool             # False: no data to show (see note)
+    note: str | None = None     # shown instead of items on an empty card: "data not available" or "coming later"

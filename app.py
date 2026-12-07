@@ -1,4 +1,4 @@
-"""Second Thought: decision journal UI (REQ-020, REQ-021, REQ-025).
+"""Second Thought: decision journal UI (REQ-020, REQ-021, REQ-025) and checklist cards (R10).
 
 Run:  streamlit run app.py              (your journal, data/private/journal.db)
       streamlit run app.py -- --demo      (fictional demo, or set DEMO_MODE=1)
@@ -14,8 +14,9 @@ import pandas as pd
 
 import streamlit as st
 
+from src.cards import deck, menu
 from src.journal import db, demo
-from src.journal.display import CHECK_NAMES, LABEL_NAMES, highlight_evidence, with_n
+from src.journal.display import CHECK_NAMES, LABEL_NAMES, highlight_evidence, md_safe, with_n
 from src.journal.importer import import_trades_from
 from src.journal.metrics import behavior_metrics, realized_sells
 from src.llm.gemini import analyze
@@ -80,6 +81,32 @@ def show_analysis(note: dict, where: str) -> None:
         st.rerun()
 
 
+@st.cache_data(ttl=600, show_spinner="Loading company data...")
+def company_snapshot(ticker: str, cik: int) -> dict:
+    """One company's data for the cards. Kept for 10 minutes so clicks stay fast; the files
+    underneath are saved for a day (SEC) or an hour (price)."""
+    return menu.load_snapshot({"ticker": ticker, "cik": cik})
+
+
+def show_cards(ticker: str, bias: str | None) -> None:
+    """The 7 checklist cards, closed by default (R10). Every number on them is filled in by code."""
+    st.markdown("#### Checklist")
+    company = companies.find(ticker, all_companies) if all_companies else None
+    snap = company_snapshot(company["ticker"], company["cik"]) if company else None
+    if snap is None:
+        st.warning(f"No company data for {ticker}, so the data cards are empty.")
+    for card in deck.build_deck(snap, bias):
+        with st.expander(md_safe(card.summary)):
+            if not card.items:
+                st.caption(card.note)
+            for item in card.items:
+                shown = f"[{item.shown}]({item.url})" if item.url else md_safe(item.shown)
+                st.markdown(f"**{item.label}** · {shown}")
+                st.caption(f"{item.how_to_read}  \nSource: {md_safe(item.source)}")
+    st.caption("Figures from SEC filings and the price from Yahoo Finance, calculated by our code. "
+               "They describe the company. They are not advice.")
+
+
 st.title("Second Thought")
 if DEMO:
     st.info("**Demo mode.** Fictional portfolio and sample notes. The analyses shown were produced by the real "
@@ -123,6 +150,8 @@ with tab_new:
             st.divider()
             st.subheader(f"{note['ticker']} · {note['side']} · {note['decision_date']}")
             show_analysis(note, where="new")
+            a = note["analysis"]
+            show_cards(note["ticker"], bias=a["label"] if a and not a["error"] else None)
 
 with tab_journal:
     notes = db.list_notes(conn)

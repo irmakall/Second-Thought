@@ -50,3 +50,9 @@ def with_n(value: str | None, n: int) -> str:
         return f"– (n={n})"
     note = " · insufficient data" if n < MIN_N else ""
     return f"{value} (n={n}){note}"
+
+
+def md_safe(text: str) -> str:
+    """Text for st.markdown with dollar signs kept as text. Streamlit reads $...$ as a math
+    formula, so "Price $280.12 · Revenue $478.8B" would turn into broken math without this."""
+    return text.replace("$", "\\$")

@@ -75,21 +75,34 @@ MENU = {
 }
 
 NO_PRICE = "No share price is available right now."
+NO_REPORT = "The yearly report figures couldn't be loaded from SEC right now."
+NO_FILINGS = "The list of reports couldn't be loaded from SEC right now."
 
 
-def make_snapshot(ticker: str, report: dict, price: dict | None, links: dict) -> dict:
-    """Puts one company's data together. No downloads, so tests can pass in saved data."""
-    if price is None:
-        company_ratios = {key: {"value": None, "reason": NO_PRICE} for key in ratios.NAMES}
+def make_snapshot(ticker: str, report: dict | None, price: dict | None, links: dict | None) -> dict:
+    """Puts one company's data together. No downloads, so tests can pass in saved data.
+    A part that couldn't be loaded is None; the items that need it get a reason instead of a value."""
+    if report is None or price is None:
+        why = NO_REPORT if report is None else NO_PRICE
+        company_ratios = {key: {"value": None, "reason": why} for key in ratios.NAMES}
     else:
         company_ratios = ratios.calculate(ticker, report, price)
     return {"ticker": ticker, "report": report, "price": price, "filings": links, "ratios": company_ratios}
 
 
 def load_snapshot(company: dict) -> dict:
-    """Everything for one company from companies.search(): saved copies if fresh, else downloads."""
-    return make_snapshot(company["ticker"], reports.load(company["cik"]),
-                         prices.load(company["ticker"]), filings.load(company["cik"]))
+    """Everything for one company from companies.search(): saved copies if fresh, else downloads.
+
+    Each part is loaded on its own: if Yahoo is down, the report figures and links still work.
+    """
+    def attempt(load, *args):
+        try:
+            return load(*args)
+        except RuntimeError:            # no internet and no saved copy, or no SEC_USER_AGENT
+            return None
+
+    return make_snapshot(company["ticker"], attempt(reports.load, company["cik"]),
+                         attempt(prices.load, company["ticker"]), attempt(filings.load, company["cik"]))
 
 
 def fmt(value: float, kind: str) -> str:
@@ -128,6 +141,8 @@ def resolve(pointer: str, snap: dict) -> dict:
             return empty(NO_PRICE)
         return found(price["price"], f"Closing price on {price['date']}")
     if where == "reports":
+        if report is None:
+            return empty(NO_REPORT)
         f = report["figures"].get(what)
         if f is None:
             return empty(f"{item.short} isn't in the latest yearly report.")
@@ -138,7 +153,9 @@ def resolve(pointer: str, snap: dict) -> dict:
             return empty(r["reason"])
         return found(r["value"], f"Price on {price['date']} and the 10-K for the year ending {report['period_end']}")
     if where == "filings":
-        f = (snap["filings"] or {}).get(what)
+        if snap["filings"] is None:
+            return empty(NO_FILINGS)
+        f = snap["filings"].get(what)
         if f is None:
             return empty(f"No {item.short} was found in SEC's recent filings.")
         return found(None, f"{f['form']} filed {f['filed']}, period ending {f['period_end']}",
@@ -174,4 +191,5 @@ def unavailable_card(check: str, bias: str | None) -> Card:
     title = CHECK_NAMES[check]
     warning = has_warning(check, bias)
     return Card(check=check, title=title, items=[], warning=warning, available=False,
-                summary=f"{title} · data not available" + (" ⚠" if warning else ""))
+                summary=f"{title} · data not available" + (" ⚠" if warning else ""),
+                note="The data for this card isn't available for this company right now.")
