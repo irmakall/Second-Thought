@@ -1,6 +1,6 @@
 # Second Thought — Requirements
 
-**Version 0.6** · 2026-12-06 · Added R17 (stock picker and company data), now built. Version 0.5 rewrote the file for the new design: checklist cards, multi-agent card builder, sector explorer, Supabase. Earlier versions are in the git history.
+**Version 0.7** · 2026-12-07 · R13 reworded: the AI never writes a number, so the validator checks pointers to data instead of comparing numbers. Version 0.6 added R17 (stock picker and company data), now built. Version 0.5 rewrote the file for the new design: checklist cards, multi-agent card builder, sector explorer, Supabase. Earlier versions are in the git history.
 
 ## Purpose
 
@@ -8,7 +8,7 @@ Second Thought helps beginner and intermediate investors make more conscious dec
 
 ## Principles
 
-- **Numbers come from code.** The AI points to data. Code fills in every number and checks it against its source.
+- **Numbers come from code.** The AI never writes a number. It points to data, and code fills in every number, including card summaries and comparisons like "P/E vs. peer median." Any text the AI writes contains no digits.
 - **Ask, don't advise.** No buy / sell / hold, and no verdicts like "it's overvalued."
 - **Every flag has proof.** A bias is only flagged with a quote from the user's own note.
 - **Agents only where decisions are needed.** Fixed steps stay in plain code.
@@ -41,7 +41,7 @@ Second Thought helps beginner and intermediate investors make more conscious dec
 | ⬜ | **R10. 7 checklist cards** | Thesis, research, valuation, invalidation, time horizon, position size, opportunity cost. Always all 7. Data first, then a hand-written "how to read it" line. Closed by default with a one-line summary. Always in the same order; cards related to the bias are marked ⚠, never moved or hidden. |
 | ⬜ | **R11. Card-builder agent** | Main LangChain agent. Picks the data that fits the company (a bank is judged differently from a chip maker) and points to numbers instead of writing them. |
 | ⬜ | **R12. Subagents** | **Peer agent:** finds 3–4 comparable companies. **News agent:** finds recent headlines. **News checker:** labels each headline *confirmed*, *single source*, *rumor* or *old news*, using other sources and SEC 8-K filings. |
-| ⬜ | **R13. Validator** | Code that checks every card: numbers match their source, fields are complete, the metric fits the company type, no advice. Errors go back to the agent; after 2 failed tries the card says "data not available." |
+| ⬜ | **R13. Validator** | Code that checks every card: every pointer is on the menu, allowed on that card and has a value for this company (all data comes from one snapshot per decision, so no value can come from a peer or an older report), fields are complete, the metric fits the company type, no advice words, and no digits in any text the agent writes. Errors go back to the agent; after 2 failed tries the card says "data not available." *Built Dec 7 in `src/cards/`, except the company-type check, which waits for a "this is a bank" signal.* |
 | ⬜ | **R14. Research time and decision** | Track time per decision and per card, cards opened and reports opened. Show the time spent before the user chooses proceed, change or cancel. |
 | ⬜ | **R15. Profile** | Over time: which biases repeat, research time by bias, most skipped cards, decisions changed after reflecting. |
 | ⬜ | **R16. Agent evaluation** | A 30-ticker test set across company types and a 40-item news set, both labeled by hand. Compare single agent vs. multi-agent on correctness, cost and time. Every prompt and tool call is traced. |
