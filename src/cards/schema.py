@@ -48,3 +48,4 @@ class Card(BaseModel):
     warning: bool               # True if the note's bias is linked to this card (src/llm/prompt.py)
     available: bool             # False: no data to show (see note)
     note: str | None = None     # shown instead of items on an empty card: "data not available" or "coming later"
+    picked_by: str | None = None  # who chose the items: "agent" or "rule" (the fixed rule); None on placeholders

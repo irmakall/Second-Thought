@@ -1,13 +1,17 @@
-"""The 7 checklist cards for one decision, always in the same order (build step 3, R10).
+"""The 7 checklist cards for one decision, always in the same order (build steps 3 and 4, R10, R11).
 
-Until the card-builder agent exists (step 4), a fixed rule picks each card's items:
-default_draft() takes the card's preferred menu items, in a fixed order, and keeps the ones
-that have a value for this company. For a company that made a loss, P/E is dropped and
-P/S comes first.
+Who picks each card's items:
+    the agent       src/cards/agent.py, when build_deck() gets pick=agent.pick_items (the app).
+    the fixed rule  default_draft(): the card's preferred menu items in a fixed order, keeping
+                    the ones that have a value. For a company that made a loss, P/E is dropped
+                    and P/S comes first.
 
-The rule goes through the same validator the agent will, and it stays useful after step 4:
-it's the simple baseline the agent is compared with in the evaluation (R16). If the agent
-can't pick better than a fixed list, it isn't worth its cost.
+The fixed rule is used when no agent is passed (tests, quick checks) and when the agent
+couldn't run at all (no API key, network, quota), so the cards still show data. When the agent
+ran but both its tries were rejected, the card says "data not available" instead.
+
+The rule stays useful after step 4: it's the simple baseline the agent is compared with in the
+evaluation (R16). If the agent can't pick better than a fixed list, it isn't worth its cost.
 """
 
 from src.cards import menu, validator
@@ -40,15 +44,30 @@ def placeholder_card(check: str, bias: str | None) -> Card:
                 note="What this card shows is still being designed.")
 
 
-def build_deck(snap: dict | None, bias: str | None) -> list[Card]:
-    """All 7 cards. snap is None when the company's data couldn't be loaded at all."""
+def choose(check: str, snap: dict, bias: str | None, pick=None) -> tuple[CardDraft | None, str]:
+    """One card's checked draft (or None) and who picked it: "agent" or "rule"."""
+    if pick is not None:
+        result = pick(check, snap, bias)
+        if result["error"] is None:            # the agent ran: its draft, or None after 2 rejected tries
+            return result["draft"], "agent"
+    draft = default_draft(check, snap)         # no agent, or it couldn't run
+    if draft is not None:
+        draft, errors = validator.check(draft.model_dump(), snap)
+    return draft, "rule"
+
+
+def build_deck(snap: dict | None, bias: str | None, pick=None) -> list[Card]:
+    """All 7 cards. snap is None when the company's data couldn't be loaded at all.
+    pick is the agent (agent.pick_items) or None for the fixed rule."""
     cards = []
     for check in CARD_ORDER:
         if check not in PREFERRED:
             cards.append(placeholder_card(check, bias))
             continue
-        draft = default_draft(check, snap) if snap else None
-        if draft is not None:
-            draft, errors = validator.check(draft.model_dump(), snap)
-        cards.append(menu.build_card(draft, snap, bias) if draft else menu.unavailable_card(check, bias))
+        if snap is None:
+            cards.append(menu.unavailable_card(check, bias))
+            continue
+        draft, picked_by = choose(check, snap, bias, pick)
+        card = menu.build_card(draft, snap, bias) if draft else menu.unavailable_card(check, bias)
+        cards.append(card.model_copy(update={"picked_by": picked_by}))
     return cards

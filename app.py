@@ -1,4 +1,4 @@
-"""Second Thought: decision journal UI (REQ-020, REQ-021, REQ-025) and checklist cards (R10).
+"""Second Thought: decision journal UI (REQ-020, REQ-021, REQ-025) and checklist cards (R10, R11).
 
 Run:  streamlit run app.py              (your journal, data/private/journal.db)
       streamlit run app.py -- --demo      (fictional demo, or set DEMO_MODE=1)
@@ -14,7 +14,7 @@ import pandas as pd
 
 import streamlit as st
 
-from src.cards import deck, menu
+from src.cards import agent, deck, menu
 from src.journal import db, demo
 from src.journal.display import CHECK_NAMES, LABEL_NAMES, highlight_evidence, md_safe, with_n
 from src.journal.importer import import_trades_from
@@ -88,14 +88,21 @@ def company_snapshot(ticker: str, cik: int) -> dict:
     return menu.load_snapshot({"ticker": ticker, "cik": cik})
 
 
+@st.cache_data(ttl=600, show_spinner="Choosing the data for each card...")
+def checklist(ticker: str, cik: int, bias: str | None) -> list:
+    """The 7 cards, with the card-builder agent picking the items (R11). Kept for 10 minutes:
+    Streamlit reruns the page on every click, and each run of the agent costs Gemini calls."""
+    return deck.build_deck(company_snapshot(ticker, cik), bias, pick=agent.pick_items)
+
+
 def show_cards(ticker: str, bias: str | None) -> None:
     """The 7 checklist cards, closed by default (R10). Every number on them is filled in by code."""
     st.markdown("#### Checklist")
     company = companies.find(ticker, all_companies) if all_companies else None
-    snap = company_snapshot(company["ticker"], company["cik"]) if company else None
-    if snap is None:
+    if company is None:
         st.warning(f"No company data for {ticker}, so the data cards are empty.")
-    for card in deck.build_deck(snap, bias):
+    cards = checklist(company["ticker"], company["cik"], bias) if company else deck.build_deck(None, bias)
+    for card in cards:
         with st.expander(md_safe(card.summary)):
             if not card.items:
                 st.caption(card.note)
