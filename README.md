@@ -8,7 +8,7 @@ It never tells you what to buy or sell.
 
 *Formerly Investment Bias Detector.*
 
-> 🚧 **Work in progress.** The bias analyzer, its evaluation, the decision journal, company data from SEC filings and the first checklist cards work today. The card-builder agents and the sector explorer are being built. See the [roadmap](#roadmap).
+> 🚧 **Work in progress.** The bias analyzer, its evaluation, the decision journal, company data from SEC filings and the first checklist cards and the card-builder agent that picks their data work today. Its subagents and the sector explorer are being built. See the [roadmap](#roadmap).
 
 ## Why
 
@@ -172,7 +172,8 @@ The same seed always produces the same samples.
 | ✅ | Decision journal and behavior metrics |
 | ✅ | Company search, report figures from SEC filings, prices, and P/E, P/S and P/B calculated by our code |
 | ✅ | Checklist cards and their validator: valuation and research cards with data, the other 5 coming |
-| 🔜 | Multi-agent card builder: peers, news, news checking |
+| ✅ | Card-builder agent (LangChain) picks the data for the valuation and research cards |
+| 🔜 | Subagents for the card builder: peers, news, news checking |
 | 🔜 | Sector explorer |
 | 🔜 | Supabase with login, research-time tracking and your profile |
 | 🔜 | Single agent vs. multi-agent: which works better, measured |
