@@ -8,7 +8,7 @@ It never tells you what to buy or sell.
 
 *Formerly Investment Bias Detector.*
 
-> 🚧 **Work in progress.** The bias analyzer, its evaluation and the decision journal work today. The checklist cards, the agents and the sector explorer are being built. See the [roadmap](#roadmap).
+> 🚧 **Work in progress.** The bias analyzer, its evaluation, the decision journal, company data from SEC filings and the first checklist cards work today. The card-builder agents and the sector explorer are being built. See the [roadmap](#roadmap).
 
 ## Why
 
@@ -98,7 +98,7 @@ flowchart TD
         F --> NC
     end
 
-    CB --> TOOLS["Data tools<br/><i>yfinance ratios and prices, SEC report figures</i>"]
+    CB --> TOOLS["Data tools<br/><i>SEC report figures, yfinance prices,<br/>ratios calculated by our code</i>"]
     CB <--> V["Validator<br/><i>runs on every submitted card</i>"]
     PA --> IND["Industry lists<br/><i>yfinance</i>"]
     NA --> NEWS[News search]
@@ -116,7 +116,7 @@ These diagrams show the target design. The [roadmap](#roadmap) shows what's buil
 
 ## Ground rules
 
-- **Numbers come from code, never from the AI.** The agents only point to data. Code fills in every number and checks it against its source.
+- **Numbers come from code, never from the AI.** The agents only pick from a fixed menu of data, like "P/E" or "latest yearly report." Code fills in every number, so the AI has nowhere to write one.
 - **Ask, don't advise.** No buy, sell or hold. No "this stock is overvalued."
 - **Every flag has proof.** A bias is only flagged with a quote from your own note.
 - **Measured, not guessed.** Every AI part is tested against labeled data and compared with a simpler baseline.
@@ -136,7 +136,7 @@ The model made no invented quotes, and 2 of 246 generated questions were flagged
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env              # add your Gemini API key
+cp .env.example .env              # add your Gemini API key and your name + email for SEC
 streamlit run app.py
 ```
 
@@ -170,7 +170,8 @@ The same seed always produces the same samples.
 | :--- | :--- |
 | ✅ | Labeled dataset, bias analyzer and evaluation |
 | ✅ | Decision journal and behavior metrics |
-| 🔜 | Checklist cards with company data from SEC filings and yfinance |
+| ✅ | Company search, report figures from SEC filings, prices, and P/E, P/S and P/B calculated by our code |
+| ✅ | Checklist cards and their validator: valuation and research cards with data, the other 5 coming |
 | 🔜 | Multi-agent card builder: peers, news, news checking |
 | 🔜 | Sector explorer |
 | 🔜 | Supabase with login, research-time tracking and your profile |
